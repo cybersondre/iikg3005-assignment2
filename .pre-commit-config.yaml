@@ -17,7 +17,9 @@ repos:
         args: ["--args=--call-module-type=all"]
       - id: terraform_docs
         args:
-          - --args=markdown table --output-file README.md --output-mode inject --sort-by required
+        - --args=markdown table --output-file=README.md --output-mode=inject --sort-by=required .
+        pass_filenames: false
+        always_run: true
 
   - repo: https://github.com/bridgecrewio/checkov
     rev: 3.2.485
