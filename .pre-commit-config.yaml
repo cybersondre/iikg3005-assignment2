@@ -16,10 +16,11 @@ repos:
       - id: terraform_tflint
         args: ["--args=--call-module-type=all"]
       - id: terraform_docs
-        args:
-        - --args=markdown table --output-file=README.md --output-mode=inject --sort-by=required .
-        pass_filenames: false
+        name: terraform-docs (root)
         always_run: true
+        pass_filenames: false
+        args:
+          - --args=markdown table --output-file=README.md --output-mode=inject --sort-by=required .
 
   - repo: https://github.com/bridgecrewio/checkov
     rev: 3.2.485
