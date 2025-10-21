@@ -20,7 +20,7 @@ repos:
         always_run: true
         pass_filenames: false
         args:
-          - --args=markdown table --output-file=README.md --output-mode=inject --sort-by=required .
+          - "--args=markdown table --output-file README.md --output-mode inject --sort-by required --show providers,modules,inputs,outputs,requirements ."
 
   - repo: https://github.com/bridgecrewio/checkov
     rev: 3.2.485
