@@ -7,6 +7,7 @@ data "openstack_compute_flavor_v2" "flavor" {
   name = var.flavor_name
 }
 
+
 data "openstack_compute_keypair_v2" "key" {
   name = var.ssh_key_name
 }

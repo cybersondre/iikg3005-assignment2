@@ -9,6 +9,7 @@ resource "openstack_networking_network_v2" "net" {
   admin_state_up = true
 }
 
+
 resource "openstack_networking_subnet_v2" "frontend" {
   name            = var.frontend_subnet_name
   network_id      = openstack_networking_network_v2.net.id
