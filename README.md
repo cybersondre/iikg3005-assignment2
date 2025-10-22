@@ -5,6 +5,10 @@
 
 ![alt text](hooks-work.png)
 
+## Modules
+- [Network Module](./modules/network/)
+- [Frontend Module](./modules/frontend/)
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
