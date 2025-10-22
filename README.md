@@ -1,7 +1,9 @@
 # iikg3005-assignment2
 
 ## Dev stage
-![alt text](image.png)
+![alt text](hooks-failed.png)
+
+![alt text](hooks-work.png)
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
