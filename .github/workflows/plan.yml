@@ -24,8 +24,11 @@ jobs:
           terraform_wrapper: false
 
       - name: init (staging backend)
-        run: terraform init -backend-config=backend.hcl \
-               -backend-config="conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"
+        run: |
+            terraform init \
+            -backend-config=backend.hcl \
+            -backend-config="conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"
+
 
       - name: plan
         run: |
