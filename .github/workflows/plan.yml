@@ -1,8 +1,5 @@
 name: plan-staging
-permissions:
-  contents: read
-  actions: read
-  checks: read
+permissions: read-all
 
 on:
   workflow_dispatch:
@@ -11,60 +8,51 @@ on:
 env:
   TF_IN_AUTOMATION: true
 
-
-
 jobs:
-
   plan:
     runs-on: self-hosted
     strategy:
       fail-fast: false
-      matrix: { stack: [network, frontend] }   # staging only
+      matrix: { stack: [network, frontend] }
     defaults:
       run:
         shell: bash
         working-directory: envs/staging/${{ matrix.stack }}
 
     steps:
-
-      - name: debug — show files
-        run: |
-          pwd
-          ls -la
-          echo "---- terraform.tfvars (if present) ----"
-          sed -n '1,200p' terraform.tfvars || true
+      - uses: actions/checkout@v4
 
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
-          terraform_wrapper: false   # avoid Node wrapper requirement
+          terraform_wrapper: false
 
       - name: init (staging backend)
         run: |
-          # Trim any accidental newline in the secret (defensive)
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
           terraform init \
             -backend-config=backend.hcl \
             -backend-config="conn_str=$CONN"
 
+      - name: debug — show files and tfvars
+        run: |
+          echo "PWD: $(pwd)"
+          ls -la
+          echo "----- variables.tf -----"
+          sed -n '1,50p' variables.tf || true
+          echo "----- terraform.tfvars (if present) -----"
+          ls -l terraform.tfvars || true
+          sed -n '1,50p' terraform.tfvars || true
+
       - name: plan
         run: |
-          # Prepare extras only for frontend (needs remote_state conn str)
-          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          STACK="${{ matrix.stack }}"
-          EXTRA=""
-          if [ "$STACK" = "frontend" ]; then
-            EXTRA='-var "backend_conn_str='"$CONN"'"'
-          fi
-
-          # Use tfvars only if present (avoids 'file not found')
-          VARFILE=""
-          if [ -f terraform.tfvars ]; then
-            VARFILE='-var-file=terraform.tfvars'
-          fi
-
           set -e
-          eval terraform plan $EXTRA $VARFILE -out=plan.tfplan
+          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
+          EXTRA=""
+          [ "${{ matrix.stack }}" = "frontend" ] && EXTRA='-var "backend_conn_str='"$CONN"'"'
+          VARFILE=""
+          [ -f terraform.tfvars ] && VARFILE='-var-file=terraform.tfvars'
+          eval terraform plan -input=false $EXTRA $VARFILE -out=plan.tfplan
 
       - uses: actions/upload-artifact@v4
         with:
