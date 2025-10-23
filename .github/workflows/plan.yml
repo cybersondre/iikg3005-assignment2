@@ -1,0 +1,39 @@
+name: plan
+on:
+  pull_request:
+
+env:
+  TF_IN_AUTOMATION: true
+
+jobs:
+  plan:
+    runs-on: self-hosted
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [test]          # start only with test env
+        stack: [network, frontend]
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/${{ matrix.env }}/${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+
+      - name: Terraform Init
+        run: terraform init -backend-config=backend.hcl \
+              -backend-config="conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"
+
+      - name: Terraform Plan
+        run: |
+          EXTRA=""
+          [ "${{ matrix.stack }}" = "frontend" ] && EXTRA='-var "backend_conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"'
+          eval terraform plan $EXTRA -var-file=terraform.tfvars -out=plan.tfplan
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan-${{ matrix.env }}-${{ matrix.stack }}
+          path: envs/${{ matrix.env }}/${{ matrix.stack }}/plan.tfplan
