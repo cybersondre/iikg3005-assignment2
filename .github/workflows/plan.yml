@@ -1,4 +1,9 @@
 name: plan-staging
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
 on:
   workflow_dispatch:
   pull_request:
