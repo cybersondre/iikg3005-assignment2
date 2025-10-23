@@ -11,31 +11,44 @@ jobs:
     runs-on: self-hosted
     strategy:
       fail-fast: false
-    # plan both stacks in staging only
-      matrix: { stack: [network, frontend] }
+      matrix: { stack: [network, frontend] }   # staging only
     defaults:
       run:
         shell: bash
         working-directory: envs/staging/${{ matrix.stack }}
+
     steps:
-      - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
-          terraform_wrapper: false
+          terraform_wrapper: false   # avoid Node wrapper requirement
 
       - name: init (staging backend)
         run: |
-            terraform init \
+          # Trim any accidental newline in the secret (defensive)
+          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
+          terraform init \
             -backend-config=backend.hcl \
-            -backend-config="conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"
-
+            -backend-config="conn_str=$CONN"
 
       - name: plan
         run: |
+          # Prepare extras only for frontend (needs remote_state conn str)
+          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
+          STACK="${{ matrix.stack }}"
           EXTRA=""
-          [ "${{ matrix.stack }}" = "frontend" ] && EXTRA='-var "backend_conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"'
-          eval terraform plan $EXTRA -var-file=terraform.tfvars -out=plan.tfplan
+          if [ "$STACK" = "frontend" ]; then
+            EXTRA='-var "backend_conn_str='"$CONN"'"'
+          fi
+
+          # Use tfvars only if present (avoids 'file not found')
+          VARFILE=""
+          if [ -f terraform.tfvars ]; then
+            VARFILE='-var-file=terraform.tfvars'
+          fi
+
+          set -e
+          eval terraform plan $EXTRA $VARFILE -out=plan.tfplan
 
       - uses: actions/upload-artifact@v4
         with:
