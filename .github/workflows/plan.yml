@@ -1,24 +1,32 @@
 name: plan-staging
+permissions: read-all
+
 on:
   workflow_dispatch:
   pull_request:
 
 env:
   TF_IN_AUTOMATION: true
+  OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
+  OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
+  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APP_CRED_ID }}
+  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APP_CRED_SECRET }}
+
 
 jobs:
   plan:
     runs-on: self-hosted
     strategy:
       fail-fast: false
-    # plan both stacks in staging only
       matrix: { stack: [network, frontend] }
     defaults:
       run:
         shell: bash
         working-directory: envs/staging/${{ matrix.stack }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
@@ -26,16 +34,30 @@ jobs:
 
       - name: init (staging backend)
         run: |
-            terraform init \
+          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
+          terraform init \
             -backend-config=backend.hcl \
-            -backend-config="conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"
+            -backend-config="conn_str=$CONN"
 
+      - name: debug — show files and tfvars
+        run: |
+          echo "PWD: $(pwd)"
+          ls -la
+          echo "----- variables.tf -----"
+          sed -n '1,50p' variables.tf || true
+          echo "----- terraform.tfvars (if present) -----"
+          ls -l terraform.tfvars || true
+          sed -n '1,50p' terraform.tfvars || true
 
       - name: plan
         run: |
+          set -e
+          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
           EXTRA=""
-          [ "${{ matrix.stack }}" = "frontend" ] && EXTRA='-var "backend_conn_str=${{ secrets.TF_BACKEND_CONN_STR }}"'
-          eval terraform plan $EXTRA -var-file=terraform.tfvars -out=plan.tfplan
+          [ "${{ matrix.stack }}" = "frontend" ] && EXTRA='-var "backend_conn_str='"$CONN"'"'
+          VARFILE=""
+          [ -f terraform.tfvars ] && VARFILE='-var-file=terraform.tfvars'
+          eval terraform plan -input=false $EXTRA $VARFILE -out=plan.tfplan
 
       - uses: actions/upload-artifact@v4
         with:
