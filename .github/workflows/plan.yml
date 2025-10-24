@@ -61,7 +61,7 @@ jobs:
           [ -f terraform.tfvars ] && VARFILE='-var-file=terraform.tfvars'
           eval terraform plan -input=false $EXTRA $VARFILE -out=plan.tfplan
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v3
         with:
           name: plan-staging-${{ matrix.stack }}
           path: envs/staging/${{ matrix.stack }}/plan.tfplan
