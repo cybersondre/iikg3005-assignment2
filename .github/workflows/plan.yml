@@ -9,6 +9,8 @@ env:
   TF_IN_AUTOMATION: true
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
   OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
+  OS_INTERFACE: public                                    # often required
+  OS_AUTH_TYPE: v3applicationcredential
   OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APP_CRED_ID }}
   OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APP_CRED_SECRET }}
 

@@ -6,8 +6,9 @@ terraform {
       version = "~> 3.0"
     }
   }
-  backend "pg" {}
 }
+
+provider "openstack" {}
 
 # Read the network stack's state from the PG backend (same DB, different schema)
 data "terraform_remote_state" "network" {
