@@ -1,27 +1,12 @@
-name: destroy
-permissions: read-all
+name: destroy-network
 
 on:
-  workflow_dispatch:
-    inputs:
-      environment:
-        type: choice
-        description: "Environment to destroy"
-        options: [staging, prod]
-        required: true
-        default: staging
-      stack:
-        type: choice
-        description: "Which stack"
-        options: [frontend, network, both]
-        required: true
-        default: both
-      confirm:
-        description: 'Type "DESTROY" to confirm'
-        required: true
+  workflow_dispatch:  # Manuell trigger via GitHub UI
 
 env:
   TF_IN_AUTOMATION: true
+
+  # OpenStack (application credentials)
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
   OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
   OS_INTERFACE: public
@@ -30,55 +15,27 @@ env:
   OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
 
 jobs:
-  gate:
-    runs-on: self-hosted
-    steps:
-      - name: verify confirmation
-        run: |
-          if [ "${{ github.event.inputs.confirm }}" != "DESTROY" ]; then
-            echo "Confirmation phrase mismatch"; exit 1; fi
-
-  destroy-frontend:
-    runs-on: self-hosted
-    needs: gate
-    if: ${{ github.event.inputs.stack == 'frontend' || github.event.inputs.stack == 'both' }}
-    environment: ${{ github.event.inputs.environment == 'prod' && 'prod' || '' }}
-    defaults:
-      run:
-        shell: bash
-        working-directory: envs/${{ github.event.inputs.environment }}/frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: 1.8.5, terraform_wrapper: false }
-      - name: init backend
-        run: |
-          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          terraform init -backend-config=backend.hcl -backend-config="conn_str=$CONN"
-      - name: destroy frontend
-        run: |
-          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          eval terraform destroy -input=false -auto-approve $VARS -var "backend_conn_str=$CONN"
-
   destroy-network:
     runs-on: self-hosted
-    needs: [gate, destroy-frontend]
-    if: ${{ github.event.inputs.stack == 'network' || github.event.inputs.stack == 'both' }}
-    environment: ${{ github.event.inputs.environment == 'prod' && 'prod' || '' }}
     defaults:
       run:
         shell: bash
-        working-directory: envs/${{ github.event.inputs.environment }}/network
+        working-directory: envs/staging/network
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: 1.8.5, terraform_wrapper: false }
-      - name: init backend
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
+
+      - name: Terraform Init
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
           terraform init -backend-config=backend.hcl -backend-config="conn_str=$CONN"
-      - name: destroy network
+
+      - name: Terraform Destroy
         run: |
           [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          eval terraform destroy -input=false -auto-approve $VARS
+          terraform destroy -auto-approve $VARS
