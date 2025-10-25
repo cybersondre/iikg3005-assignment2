@@ -13,6 +13,12 @@ env:
   TF_WORKSPACE: state-backend
   TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
   TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+  OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
+  OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
+  OS_INTERFACE: public
+  OS_AUTH_TYPE: v3applicationcredential
+  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
 
 jobs:
   bootstrap-network:
