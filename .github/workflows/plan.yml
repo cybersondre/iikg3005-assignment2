@@ -7,59 +7,92 @@ on:
 
 env:
   TF_IN_AUTOMATION: true
+  # OpenStack (application credentials)
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
   OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
-  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APP_CRED_ID }}
-  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APP_CRED_SECRET }}
-
+  OS_INTERFACE: public
+  OS_AUTH_TYPE: v3applicationcredential
+  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
 
 jobs:
-  plan:
+  plan-network:
     runs-on: self-hosted
-    strategy:
-      fail-fast: false
-      matrix: { stack: [network, frontend] }
     defaults:
       run:
         shell: bash
-        working-directory: envs/staging/${{ matrix.stack }}
-
+        working-directory: envs/staging/network
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
           terraform_wrapper: false
 
-      - name: init (staging backend)
+      - name: init backend (network)
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
           terraform init \
             -backend-config=backend.hcl \
             -backend-config="conn_str=$CONN"
 
-      - name: debug — show files and tfvars
+      - name: debug — files & tfvars (network)
         run: |
-          echo "PWD: $(pwd)"
-          ls -la
-          echo "----- variables.tf -----"
-          sed -n '1,50p' variables.tf || true
-          echo "----- terraform.tfvars (if present) -----"
-          ls -l terraform.tfvars || true
-          sed -n '1,50p' terraform.tfvars || true
+          pwd; ls -la
+          echo '--- variables.tf ---'; sed -n '1,120p' variables.tf || true
+          echo '--- terraform.tfvars ---'; sed -n '1,120p' terraform.tfvars || true
 
-      - name: plan
+      - name: plan (network)
+        run: |
+          set -e
+          VARFILE=""
+          [ -f terraform.tfvars ] && VARFILE='-var-file=terraform.tfvars'
+          eval terraform plan -input=false $VARFILE -out=plan.tfplan
+
+      - uses: actions/upload-artifact@v3
+        with:
+          name: plan-staging-network
+          path: envs/staging/network/plan.tfplan
+
+  plan-frontend:
+    runs-on: self-hosted
+    needs: plan-network
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/staging/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
+
+      - name: init backend (frontend)
+        run: |
+          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
+          terraform init \
+            -backend-config=backend.hcl \
+            -backend-config="conn_str=$CONN"
+
+      - name: debug — files & tfvars (frontend)
+        run: |
+          pwd; ls -la
+          echo '--- variables.tf ---'; sed -n '1,120p' variables.tf || true
+          echo '--- terraform.tfvars ---'; sed -n '1,120p' terraform.tfvars || true
+
+      - name: plan (frontend)
         run: |
           set -e
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          EXTRA=""
-          [ "${{ matrix.stack }}" = "frontend" ] && EXTRA='-var "backend_conn_str='"$CONN"'"'
           VARFILE=""
           [ -f terraform.tfvars ] && VARFILE='-var-file=terraform.tfvars'
-          eval terraform plan -input=false $EXTRA $VARFILE -out=plan.tfplan
+          # Pass PG conn str so terraform_remote_state can read the network backend
+          eval terraform plan -input=false $VARFILE \
+            -var "backend_conn_str=$CONN" \
+            -out=plan.tfplan
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v3
         with:
-          name: plan-staging-${{ matrix.stack }}
-          path: envs/staging/${{ matrix.stack }}/plan.tfplan
+          name: plan-staging-frontend
+          path: envs/staging/frontend/plan.tfplan

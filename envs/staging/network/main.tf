@@ -6,8 +6,9 @@ terraform {
       version = "~> 3.0"
     }
   }
-  backend "pg" {}
 }
+
+provider "openstack" {}
 
 module "network" {
   source = "../../../modules/network"

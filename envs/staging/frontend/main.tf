@@ -6,17 +6,24 @@ terraform {
       version = "~> 3.0"
     }
   }
-  backend "pg" {}
 }
 
-# Read the network stack's state from the PG backend (same DB, different schema)
+provider "openstack" {}
+
+# Read the network stack’s state from PG
 data "terraform_remote_state" "network" {
   backend = "pg"
   config = {
-    conn_str    = var.backend_conn_str # set as sensitive var; pass in CI
+    conn_str    = var.backend_conn_str
     schema_name = "tfstate_staging_network"
   }
 }
+
+variable "backend_conn_str" {
+  type        = string
+  description = "PG conn string for network remote state"
+}
+
 
 module "web_vm" {
   source = "../../../modules/frontend"
