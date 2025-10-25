@@ -2,9 +2,10 @@ name: apply-staging
 permissions: read-all
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch: {}
 
-# OpenStack app-cred auth (repo or env secrets)
 env:
   TF_IN_AUTOMATION: true
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
@@ -17,61 +18,34 @@ env:
 jobs:
   apply-network:
     runs-on: self-hosted
-    # If you stored secrets under the "staging" environment in GH, uncomment:
-    # environment: staging
-    defaults:
-      run:
-        shell: bash
-        working-directory: envs/staging/network
+    defaults: { run: { shell: bash, working-directory: envs/staging/network } }
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.8.5
-          terraform_wrapper: false
-
-      - name: Terraform init (network)
+        with: { terraform_version: 1.8.5, terraform_wrapper: false }
+      - name: init
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          terraform init \
-            -backend-config=backend.hcl \
-            -backend-config="conn_str=$CONN"
-
-      - name: Terraform apply (network)
+          terraform init -backend-config=backend.hcl -backend-config="conn_str=$CONN"
+      - name: apply network
         run: |
-          VARS=""
-          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars'
+          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
           eval terraform apply -input=false -auto-approve $VARS
 
   apply-frontend:
     runs-on: self-hosted
     needs: apply-network
-    # environment: staging   # uncomment if you use env-scoped secrets
-    defaults:
-      run:
-        shell: bash
-        working-directory: envs/staging/frontend
+    defaults: { run: { shell: bash, working-directory: envs/staging/frontend } }
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.8.5
-          terraform_wrapper: false
-
-      - name: Terraform init (frontend)
+        with: { terraform_version: 1.8.5, terraform_wrapper: false }
+      - name: init
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          terraform init \
-            -backend-config=backend.hcl \
-            -backend-config="conn_str=$CONN"
-
-      - name: Terraform apply (frontend)
+          terraform init -backend-config=backend.hcl -backend-config="conn_str=$CONN"
+      - name: apply frontend
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          VARS=""
-          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars'
-          # pass conn string so terraform_remote_state can read network outputs
-          eval terraform apply -input=false -auto-approve $VARS \
-            -var "backend_conn_str=$CONN"
+          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
+          eval terraform apply -input=false -auto-approve $VARS -var "backend_conn_str=$CONN"
