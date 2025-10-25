@@ -1,4 +1,5 @@
 name: apply-staging
+permissions: read-all
 
 on:
   workflow_dispatch:
