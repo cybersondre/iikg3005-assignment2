@@ -67,15 +67,3 @@ resource "openstack_networking_secgroup_rule_v2" "frontend_8080" {
   remote_ip_prefix  = "0.0.0.0/0"
   security_group_id = openstack_networking_secgroup_v2.sg_frontend.id
 }
-
-resource "openstack_networking_secgroup_rule_v2" "frontend_egress_ipv4" {
-  direction         = "egress"
-  ethertype         = "IPv4"
-  security_group_id = openstack_networking_secgroup_v2.sg_frontend.id
-}
-
-resource "openstack_networking_secgroup_rule_v2" "frontend_egress_ipv6" {
-  direction         = "egress"
-  ethertype         = "IPv6"
-  security_group_id = openstack_networking_secgroup_v2.sg_frontend.id
-}
