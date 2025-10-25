@@ -1,4 +1,5 @@
 name: bootstrap-network
+permissions: read-all
 
 on:
   workflow_dispatch:  # Manuell trigger via GitHub UI

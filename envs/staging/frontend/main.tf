@@ -19,12 +19,6 @@ data "terraform_remote_state" "network" {
   }
 }
 
-variable "backend_conn_str" {
-  type        = string
-  description = "PG conn string for network remote state"
-}
-
-
 module "web_vm" {
   source = "../../../modules/frontend"
 
