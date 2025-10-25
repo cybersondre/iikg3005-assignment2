@@ -2,17 +2,13 @@ name: plan-staging
 permissions: read-all
 
 on:
-#  pull_request:
   workflow_dispatch:
 
 env:
   TF_IN_AUTOMATION: true
-  OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
-  OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
-  OS_INTERFACE: public
-  OS_AUTH_TYPE: v3applicationcredential
-  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
-  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+  TF_CLOUD_ORGANIZATION: Cybersondre
+  TF_WORKSPACE: state-backend
+  TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
 
 jobs:
   plan-network:
@@ -21,17 +17,19 @@ jobs:
       run:
         shell: bash
         working-directory: envs/staging/network
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
           terraform_wrapper: false
-      - name: init backend
-        run: |
-          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          terraform init -backend-config=backend.hcl -backend-config="conn_str=$CONN"
-      - name: plan (network)
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Plan (network)
         run: |
           [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
           terraform plan -input=false $VARS -out=plan.tfplan
@@ -43,18 +41,19 @@ jobs:
       run:
         shell: bash
         working-directory: envs/staging/frontend
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
           terraform_wrapper: false
-      - name: init backend
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Plan (frontend)
         run: |
-          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
-          terraform init -backend-config=backend.hcl -backend-config="conn_str=$CONN"
-      - name: plan (frontend)
-        run: |
-          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
           [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          terraform plan -input=false $VARS -var "backend_conn_str=$CONN" -out=plan.tfplan
+          terraform plan -input=false $VARS -out=plan.tfplan

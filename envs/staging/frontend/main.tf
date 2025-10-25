@@ -10,12 +10,24 @@ terraform {
 
 provider "openstack" {}
 
-# Read the network stack’s state from PG
+terraform {
+  cloud {
+
+    organization = "Cybersondre"
+
+    workspaces {
+      name = "state-backend"
+    }
+  }
+}
+
 data "terraform_remote_state" "network" {
-  backend = "pg"
+  backend = "remote"
   config = {
-    conn_str    = var.backend_conn_str
-    schema_name = "tfstate_staging_network"
+    organization = "Cybersondre"
+    workspaces = {
+      name = "state-backend"
+    }
   }
 }
 
