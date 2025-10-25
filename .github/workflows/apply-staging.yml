@@ -2,8 +2,6 @@ name: apply-staging
 permissions: read-all
 
 on:
-  push:
-    branches: [ main ]     # auto-deploy staging after merge
   workflow_dispatch: {}     # or run manually
 
 env:
