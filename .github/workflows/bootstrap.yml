@@ -1,0 +1,47 @@
+name: bootstrap-network
+
+on:
+  workflow_dispatch:  # Manuell trigger via GitHub UI
+  push:
+    paths:
+      - 'envs/staging/network/**'  # Automatisk trigger ved endringer i network-stacken
+
+env:
+  TF_IN_AUTOMATION: true
+
+  # OpenStack (application credentials)
+  OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
+  OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
+  OS_INTERFACE: public
+  OS_AUTH_TYPE: v3applicationcredential
+  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+
+jobs:
+  bootstrap-network:
+    runs-on: self-hosted
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/staging/network
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
+
+      - name: Terraform Init
+        run: |
+          CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
+          terraform init -backend-config=backend.hcl -backend-config="conn_str=$CONN"
+
+      - name: Terraform Plan
+        run: |
+          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
+          terraform plan -input=false $VARS -out=plan.tfplan
+
+      - name: Terraform Apply
+        run: terraform apply -input=false plan.tfplan
