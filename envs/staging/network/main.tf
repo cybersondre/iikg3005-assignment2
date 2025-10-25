@@ -10,6 +10,17 @@ terraform {
 
 provider "openstack" {}
 
+terraform {
+  cloud {
+
+    organization = "Cybersondre"
+
+    workspaces {
+      name = "state-backend"
+    }
+  }
+}
+
 module "network" {
   source = "../../../modules/network"
 
