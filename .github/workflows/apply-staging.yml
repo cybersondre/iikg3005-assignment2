@@ -2,7 +2,7 @@ name: apply-staging
 
 on:
   workflow_dispatch:
-
+  
 env:
   TF_IN_AUTOMATION: true
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
