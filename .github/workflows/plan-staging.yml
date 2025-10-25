@@ -2,7 +2,7 @@ name: plan-staging
 permissions: read-all
 
 on:
-  pull_request:
+#  pull_request:
   workflow_dispatch:
 
 env:
