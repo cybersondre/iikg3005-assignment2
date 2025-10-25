@@ -2,11 +2,11 @@ name: plan-staging
 permissions: read-all
 
 on:
+#  pull_request:
   workflow_dispatch:
 
 env:
   TF_IN_AUTOMATION: true
-  # OpenStack (application credentials)
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
   OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
   OS_INTERFACE: public
@@ -15,27 +15,18 @@ env:
   OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
 
 jobs:
-  # Quick static checks to satisfy "code quality & security"
-  checks:
-    runs-on: self-hosted
-    steps:
-      - uses: actions/checkout@v4
-      - name: Checkov (security scan)
-        uses: bridgecrewio/checkov-action@v12
-        with:
-          directory: .
-          quiet: true
-          soft_fail: true   # don’t block PRs, just report
-
-  # ... keep the rest of your plan-staging.yml as-is ...
-
   plan-network:
     runs-on: self-hosted
-    defaults: { run: { shell: bash, working-directory: envs/staging/network } }
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/staging/network
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: 1.8.5, terraform_wrapper: false }
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
       - name: init backend
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
@@ -43,40 +34,21 @@ jobs:
       - name: plan (network)
         run: |
           [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          eval terraform plan -input=false $VARS -out=plan.tfplan
-
-      # --- NEW: render plan text & comment on PR ---
-      - name: render plan (network)
-        run: terraform show -no-color plan.tfplan | sed -n '1,250p' > plan.txt
-      - name: comment plan to PR (network)
-        if: ${{ github.event_name == 'pull_request' }}
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const body = fs.readFileSync('envs/staging/network/plan.txt','utf8');
-            const summary = body.match(/^Plan:.*$/m)?.[0] || 'Plan summary unavailable';
-            const md = `### Terraform Plan — **staging/network**\n` +
-                       `**${summary}**\n\n` +
-                       `<details><summary>Show first 250 lines</summary>\n\n` +
-                       '```hcl\n' + body + '\n```\n</details>';
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.payload.pull_request.number,
-              body: md
-            });
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          terraform plan -input=false $VARS -out=plan.tfplan
 
   plan-frontend:
     runs-on: self-hosted
     needs: plan-network
-    defaults: { run: { shell: bash, working-directory: envs/staging/frontend } }
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/staging/frontend
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: 1.8.5, terraform_wrapper: false }
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
       - name: init backend
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
@@ -85,28 +57,4 @@ jobs:
         run: |
           CONN="$(printf %s "${{ secrets.TF_BACKEND_CONN_STR }}" | tr -d '\r\n')"
           [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          eval terraform plan -input=false $VARS -var "backend_conn_str=$CONN" -out=plan.tfplan
-
-      # --- NEW: render plan text & comment on PR ---
-      - name: render plan (frontend)
-        run: terraform show -no-color plan.tfplan | sed -n '1,250p' > plan.txt
-      - name: comment plan to PR (frontend)
-        if: ${{ github.event_name == 'pull_request' }}
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const body = fs.readFileSync('envs/staging/frontend/plan.txt','utf8');
-            const summary = body.match(/^Plan:.*$/m)?.[0] || 'Plan summary unavailable';
-            const md = `### Terraform Plan — **staging/frontend**\n` +
-                       `**${summary}**\n\n` +
-                       `<details><summary>Show first 250 lines</summary>\n\n` +
-                       '```hcl\n' + body + '\n```\n</details>';
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.payload.pull_request.number,
-              body: md
-            });
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          terraform plan -input=false $VARS -var "backend_conn_str=$CONN" -out=plan.tfplan
