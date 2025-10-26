@@ -1,14 +1,11 @@
-# ── External network lookup (for router gateway) ───────────────────────────────
 data "openstack_networking_network_v2" "ext" {
   name = var.external_network_name
 }
 
-# ── Tenant network (frontend-only) ─────────────────────────────────────────────
 resource "openstack_networking_network_v2" "net" {
   name           = var.network_name
   admin_state_up = true
 }
-
 
 resource "openstack_networking_subnet_v2" "frontend" {
   name            = var.frontend_subnet_name
@@ -19,7 +16,6 @@ resource "openstack_networking_subnet_v2" "frontend" {
   enable_dhcp     = true
 }
 
-# ── Router and interface to frontend ───────────────────────────────────────────
 resource "openstack_networking_router_v2" "router" {
   name                = var.router_name
   admin_state_up      = true
@@ -31,7 +27,6 @@ resource "openstack_networking_router_interface_v2" "router_iface_frontend" {
   subnet_id = openstack_networking_subnet_v2.frontend.id
 }
 
-# ── Security group for FRONTEND only ───────────────────────────────────────────
 resource "openstack_networking_secgroup_v2" "sg_frontend" {
   name        = "sg-frontend"
   description = "Allow SSH/HTTP/HTTPS (and optional 8080) from the internet"

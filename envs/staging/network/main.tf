@@ -24,11 +24,11 @@ terraform {
 module "network" {
   source = "../../../modules/network"
 
+  external_network_name = var.external_network_name
   network_name          = var.network_name
-  router_name           = var.network_router_name
-  external_network_name = var.ntnu_internal_network
-  dns_nameservers       = var.ntnu_dns
-
-  frontend_subnet_name = var.frontend_subnet_name
-  frontend_cidr        = var.frontend_cidr
+  frontend_subnet_name  = var.frontend_subnet_name
+  frontend_cidr         = var.frontend_cidr
+  dns_nameservers       = var.dns_nameservers
+  router_name           = var.router_name
+  expose_8080           = var.expose_8080
 }
