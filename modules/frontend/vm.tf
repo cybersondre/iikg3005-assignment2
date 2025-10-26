@@ -17,8 +17,10 @@ resource "openstack_networking_port_v2" "port" {
   admin_state_up        = true
   port_security_enabled = var.port_security_enabled
 
-  security_group_ids = var.port_security_enabled && try(length(var.security_group_ids),
-  0) > 0 ? var.security_group_ids : null
+  security_group_ids = var.port_security_enabled ? (
+    length(var.security_group_ids) > 0 ? var.security_group_ids :
+    (var.linux_sg_id != "" ? [var.linux_sg_id] : null)
+  ) : null
 
   dynamic "fixed_ip" {
     for_each = var.subnet_id != null && var.subnet_id != "" ? [1] : []
