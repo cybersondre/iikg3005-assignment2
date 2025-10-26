@@ -3,7 +3,7 @@
 
 provider "registry.terraform.io/terraform-provider-openstack/openstack" {
   version     = "3.3.2"
-  constraints = "~> 3.0"
+  constraints = ">= 1.54.0"
   hashes = [
     "h1:IzhxYFHWYfINYnkUkdsaSul0eFwy1UWIDcMmWHeCE94=",
     "zh:00f589ab6fb91188ecb57afba86ed13216bd56535674850986780520e37aa141",

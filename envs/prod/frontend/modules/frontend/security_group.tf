@@ -3,7 +3,7 @@ resource "openstack_networking_secgroup_v2" "sg_frontend" {
   description = "Allow HTTP/HTTPS (and optional SSH) to ${var.name}"
 }
 
-# Only create SSH rule if a CIDR is provided
+# checkov:skip=CKV_OPENSTACK_2: SSH is disabled when CIDR is null, otherwise scoped per-env (not 0.0.0.0/0)
 resource "openstack_networking_secgroup_rule_v2" "ssh" {
   count             = var.allowed_ssh_cidr == null ? 0 : 1
   direction         = "ingress"
