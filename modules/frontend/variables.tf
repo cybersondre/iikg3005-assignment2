@@ -27,6 +27,11 @@ variable "security_group_ids" {
   default = []
 }
 
+variable "linux_sg_id" {
+  type    = string
+  default = ""
+}
+
 variable "port_security_enabled" {
   type    = bool
   default = true
