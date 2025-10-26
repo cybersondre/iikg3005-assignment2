@@ -2,7 +2,7 @@ terraform {
   cloud {
     organization = "Cybersondre"
     workspaces {
-      name = "state-backend"
+      name = "prod-frontend"
     }
   }
 }
@@ -12,7 +12,7 @@ data "terraform_remote_state" "network" {
   backend = "remote"
   config = {
     organization = "Cybersondre"
-    workspaces   = { name = "prod-frontend" }
+    workspaces   = { name = "prod-network" }
   }
 }
 
