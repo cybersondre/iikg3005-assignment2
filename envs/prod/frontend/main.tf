@@ -1,39 +1,16 @@
-terraform {
-  cloud {
-    organization = "Cybersondre"
-    workspaces {
-      name = "prod-frontend"
-    }
-  }
-}
-
-# Pull the network name from prod-network
-data "terraform_remote_state" "network" {
-  backend = "remote"
-  config = {
-    organization = "Cybersondre"
-    workspaces   = { name = "prod-network" }
-  }
+data "tfe_outputs" "network" {
+  organization = "Cybersondre"
+  workspace    = "prod-network"
 }
 
 module "frontend" {
-  source = "./modules/frontend"
-
+  source                = "./modules/frontend"
   name                  = var.name
   ssh_key_name          = var.ssh_key_name
   ntnu_internal_network = var.ntnu_internal_network
 
-  # IMPORTANT: use the ID (not the name) from the prod network stack
-  network_id = data.terraform_remote_state.network.outputs.network_id
-
-  # Scope SSH to the prod subnet CIDR (fixes Checkov)
+  # use tfe_outputs (not terraform_remote_state)
+  network_id       = data.tfe_outputs.network.values.network_id
   allowed_ssh_cidr = var.allowed_ssh_cidr
-
-  # Floating IP toggle
-  enable_fip = var.enable_fip
-
-  # Optional – only pass if you’ve declared these vars in envs/prod/frontend/variables.tf;
-  # otherwise rely on module defaults.
-  # distro               = var.distro
-  # flavor               = var.flavor
+  enable_fip       = var.enable_fip
 }
