@@ -1,15 +1,17 @@
 resource "openstack_networking_secgroup_v2" "sg_frontend" {
   name        = "${var.name}-sg"
-  description = "Allow SSH/HTTP/HTTPS to ${var.name}"
+  description = "Allow HTTP/HTTPS (and optional SSH) to ${var.name}"
 }
 
+# Only create SSH rule if a CIDR is provided
 resource "openstack_networking_secgroup_rule_v2" "ssh" {
+  count             = var.allowed_ssh_cidr == null ? 0 : 1
   direction         = "ingress"
   ethertype         = "IPv4"
   protocol          = "tcp"
   port_range_min    = 22
   port_range_max    = 22
-  remote_ip_prefix  = var.allowed_ssh_cidr # ← no longer 0.0.0.0/0
+  remote_ip_prefix  = var.allowed_ssh_cidr
   security_group_id = openstack_networking_secgroup_v2.sg_frontend.id
 }
 

@@ -27,7 +27,7 @@ module "frontend" {
   network_id = data.terraform_remote_state.network.outputs.network_id
 
   # Scope SSH to the prod subnet CIDR (fixes Checkov)
-  allowed_ssh_cidr = data.terraform_remote_state.network.outputs.network_subnet_cidr
+  allowed_ssh_cidr = var.allowed_ssh_cidr
 
   # Floating IP toggle
   enable_fip = var.enable_fip
