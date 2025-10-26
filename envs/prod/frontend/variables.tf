@@ -8,3 +8,7 @@ variable "ntnu_internal_network" {
   type    = string
   default = "ntnu-internal"
 }
+variable "allowed_ssh_cidr" {
+  type    = string
+  default = "10.30.0.0/24" # prod subnet
+}
