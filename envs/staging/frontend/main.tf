@@ -39,11 +39,9 @@ module "web_vm" {
   flavor_name  = var.web_flavor
   ssh_key_name = var.ssh_key_name
 
-  network_id  = data.terraform_remote_state.network.outputs.network_id
-  subnet_id   = data.terraform_remote_state.network.outputs.frontend_subnet_id
-  linux_sg_id = data.terraform_remote_state.network.outputs.sg_frontend_id
-
-  external_network_name = var.ntnu_internal_network
+  network_id            = data.terraform_remote_state.network.outputs.network_id
+  subnet_id             = data.terraform_remote_state.network.outputs.frontend_subnet_id
+  security_group_ids    = [data.terraform_remote_state.network.outputs.sg_frontend_id]
+  external_network_name = data.terraform_remote_state.network.outputs.external_network_name
   enable_fip            = var.web_enable_fip
-  # userdata            = "${path.module}/scripts/webserver.sh"
 }
