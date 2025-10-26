@@ -2,7 +2,7 @@ terraform {
   cloud {
     organization = "Cybersondre"
     workspaces {
-      name = "state-backend"
+      name = "staging-network"
     }
   }
 }
