@@ -11,8 +11,9 @@ terraform {
 data "terraform_remote_state" "network" {
   backend = "remote"
   config = {
+    hostname     = "app.terraform.io"
     organization = "Cybersondre"
-    workspaces   = { name = "staging-network" }
+    workspaces   = { name = "staging-network" } # <- exact name
   }
 }
 
