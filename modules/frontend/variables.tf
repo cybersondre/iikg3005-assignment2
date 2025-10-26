@@ -4,7 +4,7 @@ variable "ntnu_internal_network" {
   type    = string
   default = "ntnu-internal"
 }
-variable "network" { type = string }
+variable "network_id" { type = string }
 variable "distro" {
   type    = string
   default = "Debian 13 (Trixie) stable amd64"
