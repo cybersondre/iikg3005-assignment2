@@ -7,9 +7,9 @@ on:
 env:
   TF_IN_AUTOMATION: true
   TF_CLOUD_ORGANIZATION: Cybersondre
-  TF_WORKSPACE: state-backend
   TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
   TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
   OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
   OS_INTERFACE: public
@@ -24,22 +24,19 @@ jobs:
       run:
         shell: bash
         working-directory: envs/staging/network
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.8.5
+          terraform_version: 1.9.5
           terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -input=false
 
-      - name: Terraform Apply
-        run: |
-          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          terraform apply -input=false $VARS -auto-approve
+      - name: Terraform Apply (network)
+        run: terraform apply -input=false -auto-approve -var-file=network.tfvars
 
   apply-frontend:
     runs-on: self-hosted
@@ -48,19 +45,16 @@ jobs:
       run:
         shell: bash
         working-directory: envs/staging/frontend
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.8.5
+          terraform_version: 1.9.5
           terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -input=false
 
-      - name: Terraform Apply
-        run: |
-          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          terraform apply -input=false $VARS -auto-approve
+      - name: Terraform Apply (frontend)
+        run: terraform apply -input=false -auto-approve -var-file=frontend.tfvars

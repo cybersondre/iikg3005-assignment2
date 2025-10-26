@@ -7,9 +7,11 @@ on:
 env:
   TF_IN_AUTOMATION: true
   TF_CLOUD_ORGANIZATION: Cybersondre
-  TF_WORKSPACE: state-backend
+  # TF_WORKSPACE removed – we use per-stack cloud blocks
   TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
   TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+
+  # OpenStack (app credential)
   OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
   OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
   OS_INTERFACE: public
@@ -24,22 +26,22 @@ jobs:
       run:
         shell: bash
         working-directory: envs/staging/network
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.8.5
+          terraform_version: 1.9.5
           terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
 
       - name: Plan (network)
-        run: |
-          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          terraform plan -input=false $VARS -out=plan.tfplan
+        run: terraform plan -input=false -var-file=network.tfvars -out=plan.tfplan
 
   plan-frontend:
     runs-on: self-hosted
@@ -48,19 +50,19 @@ jobs:
       run:
         shell: bash
         working-directory: envs/staging/frontend
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.8.5
+          terraform_version: 1.9.5
           terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
 
       - name: Plan (frontend)
-        run: |
-          [ -f terraform.tfvars ] && VARS='-var-file=terraform.tfvars' || VARS=""
-          terraform plan -input=false $VARS -out=plan.tfplan
+        run: terraform plan -input=false -var-file=frontend.tfvars -out=plan.tfplan
