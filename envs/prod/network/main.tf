@@ -8,7 +8,7 @@ terraform {
 }
 
 module "network" {
-  source = "../../../modules/network"
+  source = "./modules/network"
 
   network_name        = var.network_name
   network_subnet_name = var.network_subnet_name

@@ -17,7 +17,7 @@ data "terraform_remote_state" "network" {
 }
 
 module "frontend" {
-  source                = "../../../modules/frontend"
+  source                = "./modules/frontend"
   name                  = var.name
   ssh_key_name          = var.ssh_key_name
   ntnu_internal_network = var.ntnu_internal_network
