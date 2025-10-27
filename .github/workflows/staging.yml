@@ -1,4 +1,4 @@
-name: Terraform Pipeline (TEST + STAGING)
+name: Terraform Pipeline (STAGING)
 permissions:
   contents: write
   pull-requests: write
@@ -76,7 +76,7 @@ jobs:
   # ---------- Open PR develop -> main etter vellykket STAGING ----------
   open-pr-develop-to-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: apply-staging
     steps:
       - uses: actions/checkout@v4
