@@ -94,5 +94,5 @@ jobs:
               core.info(`PR already exists:
             } else {
               const { data: pr } = await github.rest.pulls.create({ owner, repo, title, head, base, body });
-              core.info(`Created PR #${pr.number}`);
+              core.info(`Created PR
             }
