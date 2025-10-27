@@ -3,10 +3,7 @@ permissions: read-all
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'envs/staging/network/**'
-
+  
 env:
   TF_IN_AUTOMATION: true
   TF_CLOUD_ORGANIZATION: Cybersondre
