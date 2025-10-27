@@ -1,0 +1,91 @@
+name: Destroy (any env/stack)
+permissions: read-all
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment"
+        required: true
+        type: choice
+        options: [staging, prod]
+      stack:
+        description: "Stack"
+        required: true
+        type: choice
+        options: [network, frontend, both]
+
+env:
+  TF_IN_AUTOMATION: true
+  TF_CLOUD_ORGANIZATION: Cybersondre
+  TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+  TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+  OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
+  OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
+  OS_INTERFACE: public
+  OS_AUTH_TYPE: v3applicationcredential
+  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+
+concurrency:
+  group: destroy-${{ github.ref }}-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  destroy-frontend:
+    if: ${{ inputs.stack == 'frontend' || inputs.stack == 'both' }}
+    runs-on: self-hosted
+    environment: ${{ inputs.environment }}   # <- stopper og venter på approval
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/${{ inputs.environment }}/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+      - run: terraform init -input=false
+      - name: Destroy (frontend)
+        run: terraform destroy -input=false -auto-approve -var-file=frontend.tfvars
+
+  destroy-network-after-frontend:
+    if: ${{ inputs.stack == 'both' }}
+    needs: destroy-frontend
+    runs-on: self-hosted
+    environment: ${{ inputs.environment }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/${{ inputs.environment }}/network
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+      - run: terraform init -input=false
+      - name: Destroy (network)
+        run: terraform destroy -input=false -auto-approve -var-file=network.tfvars
+
+  destroy-network-only:
+    if: ${{ inputs.stack == 'network' }}
+    runs-on: self-hosted
+    environment: ${{ inputs.environment }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/${{ inputs.environment }}/network
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+      - run: terraform init -input=false
+      - name: Destroy (network)
+        run: terraform destroy -input=false -auto-approve -var-file=network.tfvars
