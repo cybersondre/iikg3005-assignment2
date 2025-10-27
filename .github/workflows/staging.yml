@@ -28,6 +28,9 @@ env:
 jobs:
   # ---------- PLAN STAGING (PR -> develop) ----------
   plan-staging:
+    concurrency:
+      group: tf-${{ github.repository }}-staging-${{ matrix.stack }}
+      cancel-in-progress: true
     if: github.event_name == 'pull_request' && github.base_ref == 'develop'
     runs-on: self-hosted
     strategy:
@@ -51,6 +54,9 @@ jobs:
 
   # ---------- APPLY STAGING (push -> develop) ----------
   apply-staging:
+    concurrency:
+      group: tf-${{ github.repository }}-staging-apply
+      cancel-in-progress: true
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: self-hosted
     steps:
