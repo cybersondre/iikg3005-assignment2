@@ -8,10 +8,6 @@ on:
     branches: [develop]
   push:
     branches: [develop]
-  # Auto TEST – kjører når du pusher til feature/* (kan kommenteres ut om du ikke har envs/test/)
-  #push:
-  #  branches:
-  #    - 'feature/**'
 
 env:
   TF_IN_AUTOMATION: true
@@ -95,8 +91,8 @@ jobs:
   
             const existing = await github.rest.pulls.list({ owner, repo, state: "open", head: `${owner}:${head}`, base });
             if (existing.data.length > 0) {
-              core.info(`PR already exists: #${existing.data[0].number}`);
+              core.info(`PR already exists:
             } else {
               const { data: pr } = await github.rest.pulls.create({ owner, repo, title, head, base, body });
-              core.info(`Created PR #${pr.number}`);
+              core.info(`Created PR 
             }
