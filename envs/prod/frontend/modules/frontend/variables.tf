@@ -19,7 +19,6 @@ variable "enable_fip" {
   default = false
 }
 
-# NEW: tighten SSH to a specific CIDR (pass the subnet from remote state in env files)
 variable "allowed_ssh_cidr" {
   type    = string
   default = "0.0.0.0/0"
