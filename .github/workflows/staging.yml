@@ -9,6 +9,10 @@ on:
   push:
     branches: [develop]
 
+concurrency:
+  group: tf-${{ github.repository }}-staging-${{ matrix.stack }}
+  cancel-in-progress: true
+
 env:
   TF_IN_AUTOMATION: true
   TF_CLOUD_ORGANIZATION: Cybersondre
