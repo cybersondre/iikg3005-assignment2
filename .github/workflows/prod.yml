@@ -6,6 +6,10 @@ on:
     branches: [main]
   push:
     branches: [main]
+    
+concurrency:
+  group: tf-${{ github.repository }}-prod-${{ matrix.stack }}
+  cancel-in-progress: true
 
 env:
   TF_IN_AUTOMATION: true
