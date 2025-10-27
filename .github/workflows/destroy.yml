@@ -49,7 +49,14 @@ jobs:
           cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
       - run: terraform init -input=false
       - name: Destroy (frontend)
-        run: terraform destroy -input=false -auto-approve -var-file=frontend.tfvars
+        run: |
+          set -e
+          for i in 1 2 3; do
+            echo "Attempt $i/3"
+            terraform destroy -input=false -auto-approve -lock-timeout=5m -parallelism=1 -var-file=frontend.tfvars && break
+            sleep 20
+          done
+
 
   destroy-network-after-frontend:
     if: ${{ inputs.stack == 'both' }}
@@ -88,4 +95,11 @@ jobs:
           cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
       - run: terraform init -input=false
       - name: Destroy (network)
-        run: terraform destroy -input=false -auto-approve -var-file=network.tfvars
+        run: |
+          set -e
+          for i in 1 2 3; do
+            echo "Attempt $i/3"
+            terraform destroy -input=false -auto-approve -lock-timeout=5m -parallelism=1 -var-file=network.tfvars && break
+            sleep 20
+          done
+
