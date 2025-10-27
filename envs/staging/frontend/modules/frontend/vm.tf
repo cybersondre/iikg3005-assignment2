@@ -1,5 +1,3 @@
-# DELETE the data "openstack_networking_network_v2" block
-
 # Create a dedicated port on the target network with our SG
 resource "openstack_networking_port_v2" "port" {
   name               = "${var.name}-port"
