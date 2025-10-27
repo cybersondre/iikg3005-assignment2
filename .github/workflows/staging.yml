@@ -75,21 +75,28 @@ jobs:
 
   # ---------- Open PR develop -> main etter vellykket STAGING ----------
   open-pr-develop-to-main:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: self-hosted
     needs: apply-staging
     steps:
       - uses: actions/checkout@v4
-      - name: Create PR develop → main
-        uses: peter-evans/create-pull-request@v6
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          base: main
-          branch: develop
-          title: "Promote STAGING → PROD"
-          body: |
-            ✅ Staging apply succeeded.
-            - Denne PR-en mot main kjører PROD-plan.
-            - Merge til main trigger PROD-apply (med manuell approval via Environment 'production').
-          draft: false
-          labels: deployment, prod
+          ref: develop
+      - name: Open PR develop → main (no push)
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo  = context.repo.repo;
+            const head  = "develop";
+            const base  = "main";
+            const title = "Promote STAGING → PROD";
+            const body  = "Staging apply succeeded.\n- PR runs PROD plan\n- Merge runs PROD apply (requires Environment approval)";
+  
+            const existing = await github.rest.pulls.list({ owner, repo, state: "open", head: `${owner}:${head}`, base });
+            if (existing.data.length > 0) {
+              core.info(`PR already exists: #${existing.data[0].number}`);
+            } else {
+              const { data: pr } = await github.rest.pulls.create({ owner, repo, title, head, base, body });
+              core.info(`Created PR #${pr.number}`);
+            }
