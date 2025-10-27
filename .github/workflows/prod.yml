@@ -6,10 +6,6 @@ on:
     branches: [main]
   push:
     branches: [main]
-    
-concurrency:
-  group: tf-${{ github.repository }}-prod-${{ matrix.stack }}
-  cancel-in-progress: true
 
 env:
   TF_IN_AUTOMATION: true
@@ -24,16 +20,15 @@ env:
   OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
 
 jobs:
-  # ---------- PLAN PROD (PR -> main) ----------
   plan-prod:
-    concurrency:
-      group: tf-${{ github.repository }}-prod-${{ matrix.stack }}
-      cancel-in-progress: true
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: self-hosted
     strategy:
       matrix:
         stack: [network, frontend]
+    concurrency:
+      group: tf-${{ github.repository }}-prod-${{ matrix.stack }}
+      cancel-in-progress: true
     defaults:
       run:
         shell: bash
@@ -50,14 +45,13 @@ jobs:
       - name: Plan (prod ${{ matrix.stack }})
         run: terraform plan -input=false -var-file=${{ matrix.stack }}.tfvars -out=plan.tfplan
 
-  # ---------- APPLY PROD (push -> main) med manuell approval ----------
   apply-prod:
-    concurrency:
-      group: tf-${{ github.repository }}-prod-apply
-      cancel-in-progress: true
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: production
     runs-on: self-hosted
+    concurrency:
+      group: tf-${{ github.repository }}-prod-apply
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
