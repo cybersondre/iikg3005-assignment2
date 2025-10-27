@@ -1,6 +1,5 @@
 # iikg3005-assignment2
 
-# CI/CD Pipeline Workflows
 
 Dette repoet bruker GitHub Actions til å håndtere **plan**, **apply** og **deployment** av Terraform-kode mot **staging- og produksjonsmiljøer**.  
 Pipeline er strukturert rundt branch-strategien `feature/* → develop → main`.
@@ -60,7 +59,7 @@ Pipeline er strukturert rundt branch-strategien `feature/* → develop → main`
   - Endringer merges til `main`
 - **Hva gjør den:**
   - Kjører `terraform apply` på **prod/network** og **prod/frontend**
-  - Bruker GitHub **environment approval** (`production`) → krever manuell godkjenning før kjøring
+  - Bruker GitHub **environment approval** (`prod`) → krever manuell godkjenning før kjøring
 - **Formål:** Sikrer at prod-utrulling aldri skjer uten menneskelig godkjenning.
 
 ---
