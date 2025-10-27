@@ -15,6 +15,10 @@ on:
         type: choice
         options: [network, frontend, both]
 
+concurrency:
+  group: destroy-${{ inputs.environment }}-${{ inputs.stack }}
+  cancel-in-progress: false
+
 env:
   TF_IN_AUTOMATION: true
   TF_CLOUD_ORGANIZATION: Cybersondre
@@ -26,10 +30,6 @@ env:
   OS_AUTH_TYPE: v3applicationcredential
   OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
   OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
-
-concurrency:
-  group: destroy-${{ github.ref }}-${{ inputs.environment }}
-  cancel-in-progress: false
 
 jobs:
   destroy-frontend:
