@@ -3,7 +3,7 @@ permissions: read-all
 
 on:
   workflow_dispatch:
-  
+
 env:
   TF_IN_AUTOMATION: true
   TF_CLOUD_ORGANIZATION: Cybersondre

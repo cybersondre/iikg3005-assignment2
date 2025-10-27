@@ -89,7 +89,7 @@ jobs:
             const title = "Promote STAGING → PROD";
             const body  = "Staging apply succeeded.\n- PR runs PROD plan\n- Merge runs PROD apply (requires Environment approval)";
   
-            const existing = await github.rest.pulls.list({ owner, repo, state: "open", head: `${owner}:${head}`, base });
+                        const existing = await github.rest.pulls.list({ owner, repo, state: "open", head: `${owner}:${head}`, base });
             if (existing.data.length > 0) {
               core.info(`PR already exists:
             } else {
