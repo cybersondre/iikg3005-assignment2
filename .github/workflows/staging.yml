@@ -9,10 +9,6 @@ on:
   push:
     branches: [develop]
 
-concurrency:
-  group: tf-${{ github.repository }}-staging-${{ matrix.stack }}
-  cancel-in-progress: true
-
 env:
   TF_IN_AUTOMATION: true
   TF_CLOUD_ORGANIZATION: Cybersondre
@@ -26,16 +22,15 @@ env:
   OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
 
 jobs:
-  # ---------- PLAN STAGING (PR -> develop) ----------
   plan-staging:
-    concurrency:
-      group: tf-${{ github.repository }}-staging-${{ matrix.stack }}
-      cancel-in-progress: true
     if: github.event_name == 'pull_request' && github.base_ref == 'develop'
     runs-on: self-hosted
     strategy:
       matrix:
         stack: [network, frontend]
+    concurrency:
+      group: tf-${{ github.repository }}-staging-${{ matrix.stack }}
+      cancel-in-progress: true
     defaults:
       run:
         shell: bash
@@ -52,13 +47,12 @@ jobs:
       - name: Plan (staging ${{ matrix.stack }})
         run: terraform plan -input=false -var-file=${{ matrix.stack }}.tfvars -out=plan.tfplan
 
-  # ---------- APPLY STAGING (push -> develop) ----------
   apply-staging:
-    concurrency:
-      group: tf-${{ github.repository }}-staging-apply
-      cancel-in-progress: true
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: self-hosted
+    concurrency:
+      group: tf-${{ github.repository }}-staging-apply
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -79,7 +73,6 @@ jobs:
           terraform init -input=false
           terraform apply -input=false -auto-approve -var-file=frontend.tfvars
 
-  # ---------- Open PR develop -> main etter vellykket STAGING ----------
   open-pr-develop-to-main:
     runs-on: self-hosted
     needs: apply-staging
@@ -98,11 +91,11 @@ jobs:
             const base  = "main";
             const title = "Promote STAGING → PROD";
             const body  = "Staging apply succeeded.\n- PR runs PROD plan\n- Merge runs PROD apply (requires Environment approval)";
-  
-                        const existing = await github.rest.pulls.list({ owner, repo, state: "open", head: `${owner}:${head}`, base });
+
+            const existing = await github.rest.pulls.list({ owner, repo, state: "open", head: `${owner}:${head}`, base });
             if (existing.data.length > 0) {
-              core.info(`PR already exists:
+              core.info(`PR already exists`);
             } else {
               const { data: pr } = await github.rest.pulls.create({ owner, repo, title, head, base, body });
-              core.info(`Created PR
+              core.info(`Created PR #${pr.number}`);
             }

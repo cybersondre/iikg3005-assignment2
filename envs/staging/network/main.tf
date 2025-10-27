@@ -17,5 +17,3 @@ module "network" {
 
   ntnu_internal_network = var.ntnu_internal_network
 }
-
-# test for pipeline
