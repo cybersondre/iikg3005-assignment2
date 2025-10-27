@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.3.0" # satisfies 1.13.x you’re using
+  required_version = ">= 1.3.0" 
 
   cloud {
     organization = "Cybersondre"
