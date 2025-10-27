@@ -1,0 +1,95 @@
+name: Terraform Pipeline (TEST + STAGING)
+permissions:
+  contents: write
+  pull-requests: write
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+  # Auto TEST – kjører når du pusher til feature/* (kan kommenteres ut om du ikke har envs/test/)
+  #push:
+  #  branches:
+  #    - 'feature/**'
+
+env:
+  TF_IN_AUTOMATION: true
+  TF_CLOUD_ORGANIZATION: Cybersondre
+  TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+  TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+  OS_AUTH_URL:                      ${{ secrets.OS_AUTH_URL }}
+  OS_REGION_NAME:                   ${{ secrets.OS_REGION_NAME }}
+  OS_INTERFACE: public
+  OS_AUTH_TYPE: v3applicationcredential
+  OS_APPLICATION_CREDENTIAL_ID:     ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+  OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+
+jobs:
+  # ---------- PLAN STAGING (PR -> develop) ----------
+  plan-staging:
+    if: github.event_name == 'pull_request' && github.base_ref == 'develop'
+    runs-on: self-hosted
+    strategy:
+      matrix:
+        stack: [network, frontend]
+    defaults:
+      run:
+        shell: bash
+        working-directory: envs/staging/${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+      - run: terraform init -input=false
+      - run: terraform validate
+      - name: Plan (staging ${{ matrix.stack }})
+        run: terraform plan -input=false -var-file=${{ matrix.stack }}.tfvars -out=plan.tfplan
+
+  # ---------- APPLY STAGING (push -> develop) ----------
+  apply-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Apply (staging network)
+        working-directory: envs/staging/network
+        run: |
+          terraform init -input=false
+          terraform apply -input=false -auto-approve -var-file=network.tfvars
+
+      - name: Apply (staging frontend)
+        working-directory: envs/staging/frontend
+        run: |
+          terraform init -input=false
+          terraform apply -input=false -auto-approve -var-file=frontend.tfvars
+
+  # ---------- Open PR develop -> main etter vellykket STAGING ----------
+  open-pr-develop-to-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    needs: apply-staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create PR develop → main
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          branch: develop
+          title: "Promote STAGING → PROD"
+          body: |
+            ✅ Staging apply succeeded.
+            - Denne PR-en mot main kjører PROD-plan.
+            - Merge til main trigger PROD-apply (med manuell approval via Environment 'production').
+          draft: false
+          labels: deployment, prod
