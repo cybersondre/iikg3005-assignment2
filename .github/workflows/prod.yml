@@ -46,7 +46,7 @@ jobs:
   # ---------- APPLY PROD (push -> main) med manuell approval ----------
   apply-prod:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    environment: production  # Sett Required reviewers i Repo → Settings → Environments → production
+    environment: prod
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
