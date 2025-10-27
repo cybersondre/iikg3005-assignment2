@@ -26,6 +26,9 @@ env:
 jobs:
   # ---------- PLAN PROD (PR -> main) ----------
   plan-prod:
+    concurrency:
+      group: tf-${{ github.repository }}-prod-${{ matrix.stack }}
+      cancel-in-progress: true
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: self-hosted
     strategy:
@@ -49,8 +52,11 @@ jobs:
 
   # ---------- APPLY PROD (push -> main) med manuell approval ----------
   apply-prod:
+    concurrency:
+      group: tf-${{ github.repository }}-prod-apply
+      cancel-in-progress: true
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    environment: prod
+    environment: production
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
