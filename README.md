@@ -8,7 +8,7 @@ Pipeline er strukturert rundt branch-strategien `feature/* → develop → main`
 ---
 
 ## Workflow-oversikt
-### 0.Bootstrap Network
+### 0. Bootstrap Network
 - **Fil:** `.github/workflows/bootstrap-network.yml`
 - **Kjører når:**
   - Manuelt trigget via **Actions → Run workflow**
@@ -19,7 +19,7 @@ Pipeline er strukturert rundt branch-strategien `feature/* → develop → main`
   Denne workflowen må kjøres **én gang først** slik at `terraform_remote_state` kan brukes i frontend-modulen.  
   Uten bootstrap finnes det ingen state å hente outputs fra, og derfor vil plan/apply for frontend feile.
 
-
+---
 
 ### 1. Plan Staging
 - **Fil:** `.github/workflows/staging.yml`
@@ -65,7 +65,7 @@ Pipeline er strukturert rundt branch-strategien `feature/* → develop → main`
 
 ---
 
-### 5. Destroy (valgfritt)
+### 5. Destroy
 - **Fil:** `.github/workflows/destroy.yml`
 - **Kjører når:**
   - Manuelt trigget via **Actions → Run workflow**
@@ -77,25 +77,7 @@ Pipeline er strukturert rundt branch-strategien `feature/* → develop → main`
   - Krever eget **environment med reviewers** for å godkjennes
 - **Formål:** Gir en trygg, manuell måte å rydde opp ressurser på.
 
----
+## Runner
+Runner-vm kjører på et eget nettverk i SkyHiGh, slik at den ikke blir tuklet med av de forskjellige workflowene. 
+Den er installert som en systemd service, slik at den vil restarte hver gang VM'en restartes.
 
-## Pipeline Flyt
-feature/* branch
-│
-└── PR → develop
-│
-└─▶ Plan Staging (terraform plan)
-│
-▼
-Merge til develop
-│
-└─▶ Apply Staging (terraform apply)
-│
-└─▶ Automatisk PR develop → main
-│
-└─▶ Plan Prod (terraform plan)
-│
-▼
-Merge til main
-│
-└─▶ Apply Prod (terraform apply) + Manual Approva
